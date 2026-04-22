@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>投資ポートフォリオ トラッカー</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── Variables ── */
+:root {
+  --navy:    #07111f;
+  --navy2:   #0b1a2e;
+  --card:    #0e2040;
+  --card2:   #112348;
+  --input:   #060f1c;
+  --border:  #1b3558;
+  --border2: #243f63;
+
+  --gold:    #c9a227;
+  --gold-l:  #e8d27a;
+  --gold-d:  #8c6f18;
+  --gold-bg: rgba(201,162,39,.12);
+  --gold-bd: rgba(201,162,39,.30);
+
+  --blue:    #4a9eff;
+  --blue-bg: rgba(74,158,255,.12);
+  --green:   #3dd68c;
+  --grn-bg:  rgba(61,214,140,.12);
+  --orange:  #fb923c;
+  --red:     #f87171;
+
+  --text:    #dce8f0;
+  --muted:   #6e8fac;
+  --muted2:  #4e6e88;
+
+  --nisa-c:  #c9a227;
+  --spot-c:  #4a9eff;
+  --stock-c: #3dd68c;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --shadow: 0 4px 24px rgba(0,0,0,.35);
+}
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--navy);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+.hidden { display: none !important; }
+
+/* ── Header ── */
+.header {
+  background: linear-gradient(160deg, #040b16 0%, #0b1a30 100%);
+  border-bottom: 1px solid var(--gold-d);
+  padding: .85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+}
+.header-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-d));
+  border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.15rem;
+  box-shadow: 0 2px 10px rgba(201,162,39,.35);
+  flex-shrink: 0;
+}
+.header-title h1 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--gold-l);
+  letter-spacing: .06em;
+  line-height: 1.2;
+}
+.header-title small {
+  font-size: .6rem;
+  color: var(--muted);
+  letter-spacing: .14em;
+  display: block;
+}
+.last-update {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .65rem;
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-bd);
+  border-radius: 20px;
+  font-size: .68rem;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* ── Nav ── */
+.nav-bar {
+  background: #060f1c;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  position: sticky;
+  top: 64px;
+  z-index: 99;
+}
+.nav-bar::-webkit-scrollbar { height: 0; }
+.nav-inner {
+  display: flex;
+  min-width: max-content;
+  padding: 0 1rem;
+}
+.nav-btn {
+  padding: .78rem 1.1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: .8rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .18s, border-color .18s;
+}
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* ── Main ── */
+.main { max-width: 1140px; margin: 0 auto; padding: 1.35rem 1rem; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Section header ── */
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+.sec-title {
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--gold-l);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.sec-title::before {
+  content: '';
+  width: 3px; height: 1.1em;
+  background: linear-gradient(180deg, var(--gold), var(--gold-d));
+  border-radius: 2px;
+  display: inline-block;
+}
+
+/* ── Card ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 1.25rem;
+}
+.card + .card { margin-top: 1rem; }
+
+/* ── Summary Grid ── */
+.sum-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: .8rem;
+  margin-bottom: 1rem;
+}
+@media (min-width: 580px) { .sum-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.sum-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 1.1rem 1.15rem;
+  position: relative;
+  overflow: hidden;
+}
+.sum-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--gold) 0%, transparent 85%);
+}
+.sum-label {
+  font-size: .65rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin-bottom: .38rem;
+}
+.sum-value {
+  font-size: 1.42rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+}
+.sum-value.col-gold  { color: var(--gold-l); }
+.sum-value.col-green { color: var(--green); }
+.sum-value.col-red   { color: var(--red); }
+.sum-sub {
+  font-size: .68rem;
+  color: var(--muted);
+  margin-top: .18rem;
+}
+@media (max-width: 380px) { .sum-value { font-size: 1.1rem; } }
+
+/* ── Category Cards ── */
+.cat-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .8rem;
+  margin-bottom: 1rem;
+}
+@media (min-width: 480px) { .cat-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.cat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--r-md);
+  padding: 1rem 1.1rem;
+}
+.cat-card.nisa  { border-left-color: var(--nisa-c); }
+.cat-card.spot  { border-left-color: var(--spot-c); }
+.cat-card.stock { border-left-color: var(--stock-c); }
+.cat-name {
+  font-size: .73rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  margin-bottom: .55rem;
+}
+.cat-name.nisa  { color: var(--nisa-c); }
+.cat-name.spot  { color: var(--spot-c); }
+.cat-name.stock { color: var(--stock-c); }
+.cat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: .78rem;
+  margin-bottom: .1rem;
+}
+.cat-key { color: var(--muted); }
+.cat-big { font-size: .95rem; font-weight: 700; }
+
+/* ── Charts Row ── */
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+@media (min-width: 680px) { .charts-row { grid-template-columns: 1fr 1fr; } }
+.chart-wrap { position: relative; height: 240px; }
+
+/* ── Sub-tabs (inside chart cards) ── */
+.sub-tabs {
+  display: flex;
+  gap: .35rem;
+  flex-wrap: wrap;
+}
+.sub-tab {
+  padding: .22rem .7rem;
+  border-radius: 20px;
+  font-size: .72rem;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  transition: all .18s;
+}
+.sub-tab:hover { border-color: var(--border2); color: var(--text); }
+.sub-tab.active {
+  background: var(--gold-bg);
+  border-color: var(--gold-bd);
+  color: var(--gold);
+}
+
+/* ── Table ── */
+.tbl-scroll { overflow-x: auto; }
+.tbl-scroll::-webkit-scrollbar { height: 4px; }
+.tbl-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+thead th {
+  padding: .62rem .85rem;
+  text-align: left;
+  color: var(--muted);
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+thead th:not(:first-child) { text-align: right; }
+tbody td {
+  padding: .78rem .85rem;
+  border-bottom: 1px solid rgba(27,53,88,.55);
+  vertical-align: middle;
+}
+tbody td:not(:first-child) { text-align: right; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: rgba(201,162,39,.035); }
+tfoot td {
+  padding: .78rem .85rem;
+  font-weight: 700;
+  border-top: 2px solid var(--border2);
+}
+tfoot td:not(:first-child) { text-align: right; }
+
+.td-name { font-weight: 500; }
+.td-sub  { font-size: .7rem; color: var(--muted); }
+.c-gold  { color: var(--gold-l); }
+.c-green { color: var(--green); }
+.c-red   { color: var(--red); }
+.c-muted { color: var(--muted); }
+
+/* ── Badge ── */
+.badge {
+  display: inline-block;
+  padding: .1rem .45rem;
+  border-radius: 4px;
+  font-size: .63rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.badge-nisa  { background: rgba(201,162,39,.16); color: var(--nisa-c); }
+.badge-spot  { background: rgba(74,158,255,.16); color: var(--spot-c); }
+.badge-stock { background: rgba(61,214,140,.16); color: var(--stock-c); }
+.badge-jp    { background: rgba(61,214,140,.16); color: var(--stock-c); }
+.badge-us    { background: rgba(251,146,60,.16);  color: var(--orange); }
+
+.dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  padding: .52rem 1.05rem;
+  border-radius: var(--r-sm);
+  font-size: .8rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  transition: all .18s;
+  line-height: 1;
+}
+.btn:disabled { opacity: .38; cursor: not-allowed; pointer-events: none; }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold-d));
+  color: #07111f;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(201,162,39,.28);
+}
+.btn-primary:hover {
+  background: linear-gradient(135deg, var(--gold-l), var(--gold));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(201,162,39,.38);
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+.btn-danger {
+  background: transparent;
+  border: 1px solid rgba(248,113,113,.38);
+  color: var(--red);
+}
+.btn-danger:hover { background: rgba(248,113,113,.08); }
+.btn-sm { padding: .3rem .65rem; font-size: .74rem; }
+
+/* ── Forms ── */
+.form-group { margin-bottom: .9rem; }
+.form-label {
+  display: block;
+  font-size: .75rem;
+  color: var(--muted);
+  margin-bottom: .3rem;
+  font-weight: 500;
+}
+.req { color: var(--red); margin-left: .2rem; }
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="month"],
+select,
+textarea {
+  width: 100%;
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: .52rem .8rem;
+  color: var(--text);
+  font-size: .82rem;
+  font-family: inherit;
+  transition: border-color .18s, box-shadow .18s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M0 0l5 7 5-7z' fill='%236e8fac'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .8rem center;
+  padding-right: 2.2rem;
+  cursor: pointer;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--gold-d);
+  box-shadow: 0 0 0 2px rgba(201,162,39,.1);
+}
+input::placeholder { color: var(--muted2); }
+input.invalid { border-color: var(--red) !important; }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+}
+@media (max-width: 420px) { .form-row { grid-template-columns: 1fr; } }
+
+.field-hint {
+  font-size: .7rem;
+  color: var(--muted2);
+  margin-top: .22rem;
+}
+.form-section-label {
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--gold-d);
+  font-weight: 700;
+  padding-bottom: .5rem;
+  margin-bottom: .75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── Modal ── */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.72);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  backdrop-filter: blur(3px);
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-lg);
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 500px;
+  max-height: 92vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+.modal-title { font-size: 1rem; font-weight: 700; color: var(--gold-l); }
+.modal-close {
+  background: none; border: none;
+  color: var(--muted); cursor: pointer;
+  font-size: 1.4rem; line-height: 1;
+  padding: .18rem .3rem; border-radius: 4px;
+  transition: color .15s;
+}
+.modal-close:hover { color: var(--text); }
+.modal-foot {
+  display: flex;
+  gap: .65rem;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Fund List ── */
+.fund-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: .9rem 1.1rem;
+  margin-bottom: .6rem;
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  transition: border-color .18s;
+}
+.fund-item:hover { border-color: var(--border2); }
+.fund-item-info { flex: 1; min-width: 0; }
+.fund-item-name {
+  font-weight: 500;
+  font-size: .86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fund-item-meta { font-size: .7rem; color: var(--muted); margin-top: .18rem; }
+.fund-item-actions { display: flex; gap: .4rem; flex-shrink: 0; }
+
+/* ── Price Update ── */
+.pu-section { margin-bottom: 1.3rem; }
+.pu-section-head {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--muted);
+  padding: .38rem .85rem;
+  background: rgba(27,53,88,.55);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 6px 6px 0;
+  margin-bottom: .65rem;
+  font-weight: 600;
+}
+.pu-section-head.spot  { border-left-color: var(--spot-c); }
+.pu-section-head.stock { border-left-color: var(--stock-c); }
+.pu-row {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: .85rem 1.1rem;
+  margin-bottom: .52rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1rem;
+}
+@media (max-width: 540px) { .pu-row { grid-template-columns: 1fr; gap: .65rem; } }
+.pu-name { font-weight: 500; font-size: .86rem; }
+.pu-current { font-size: .7rem; color: var(--muted); margin-top: .15rem; }
+.pu-inputs {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pu-inputs input { width: 115px; }
+.pu-unit { font-size: .7rem; color: var(--muted); white-space: nowrap; }
+
+/* ── History ── */
+.hist-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+.hist-note { font-size: .76rem; color: var(--muted); }
+.line-wrap { position: relative; height: 280px; }
+
+/* ── Empty state ── */
+.empty-state {
+  text-align: center;
+  padding: 2.75rem 1rem;
+  color: var(--muted);
+}
+.empty-ico { font-size: 2.5rem; margin-bottom: .75rem; }
+.empty-msg { font-size: .84rem; line-height: 1.8; }
+.empty-action { margin-top: 1.1rem; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.25rem;
+  background: var(--card2);
+  border: 1px solid var(--gold-bd);
+  border-radius: var(--r-md);
+  padding: .78rem 1.1rem;
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--text);
+  z-index: 9999;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1), opacity .25s;
+  max-width: 280px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.err  { border-color: rgba(248,113,113,.45); }
+
+/* ── Settings ── */
+.settings-stack { display: grid; gap: 1.1rem; max-width: 560px; }
+.imp-zone {
+  background: var(--input);
+  border: 2px dashed var(--border);
+  border-radius: var(--r-md);
+  padding: 1.75rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .18s;
+  margin-top: .75rem;
+}
+.imp-zone:hover { border-color: var(--gold-d); }
+
+/* ── Auto-update ── */
+.auto-info-card {
+  background: linear-gradient(135deg, rgba(74,158,255,.08), rgba(61,214,140,.06));
+  border: 1px solid rgba(74,158,255,.25);
+  border-radius: var(--r-md);
+  padding: .9rem 1.1rem;
+  margin-bottom: 1.1rem;
+  font-size: .8rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.auto-info-card strong { color: var(--blue); }
+.ticker-badge {
+  display: inline-flex; align-items: center; gap: .25rem;
+  padding: .1rem .42rem; border-radius: 4px;
+  font-size: .62rem; font-weight: 700; white-space: nowrap;
+}
+.ticker-badge.ok   { background: rgba(61,214,140,.15);  color: var(--green); }
+.ticker-badge.none { background: rgba(110,143,172,.1);  color: var(--muted2); }
+.fetch-status {
+  display: inline-block; padding: .1rem .45rem; border-radius: 4px;
+  font-size: .68rem; font-weight: 600;
+}
+.fetch-status.loading { color: var(--gold); }
+.fetch-status.success { color: var(--green); }
+.fetch-status.error   { color: var(--red); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin-ico { display: inline-block; animation: spin .8s linear infinite; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--navy); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════ HEADER ═══ -->
+<header class="header">
+  <div class="header-logo">
+    <div class="header-icon">💼</div>
+    <div class="header-title">
+      <h1>投資ポートフォリオ</h1>
+      <small>PORTFOLIO TRACKER</small>
+    </div>
+  </div>
+  <div id="hdr-badge"></div>
+</header>
+
+<!-- ═══════════════════════════════════ NAV ═══ -->
+<nav class="nav-bar">
+  <div class="nav-inner">
+    <button class="nav-btn active" data-page="dashboard">📊 ダッシュボード</button>
+    <button class="nav-btn" data-page="price">💹 価格更新</button>
+    <button class="nav-btn" data-page="funds">⚙️ 銘柄管理</button>
+    <button class="nav-btn" data-page="history">📈 推移グラフ</button>
+    <button class="nav-btn" data-page="settings">🗂️ データ管理</button>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- ═══════════════════ PAGE: DASHBOARD ═══ -->
+<section class="page active" id="page-dashboard">
+
+  <!-- Summary cards -->
+  <div class="sum-grid" id="sum-grid"></div>
+
+  <!-- Category cards -->
+  <div class="cat-grid" id="cat-grid"></div>
+
+  <!-- Charts -->
+  <div class="charts-row">
+    <!-- Pie chart -->
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">資産構成</div>
+        <div class="sub-tabs">
+          <button class="sub-tab active" onclick="setPieMode('cat',this)">カテゴリ別</button>
+          <button class="sub-tab" onclick="setPieMode('fund',this)">銘柄別</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="pie-canvas"></canvas></div>
+    </div>
+    <!-- Bar chart -->
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">銘柄別 損益</div>
+      </div>
+      <div class="chart-wrap"><canvas id="bar-canvas"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Holdings table -->
+  <div class="card">
+    <div class="sec-head">
+      <div class="sec-title">保有銘柄一覧</div>
+    </div>
+    <div id="holdings-table-wrap">
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr>
+            <th>銘柄名</th><th>カテゴリ</th><th>元本</th>
+            <th>評価額</th><th>損益</th><th>損益率</th>
+          </tr></thead>
+          <tbody id="holdings-body"></tbody>
+          <tfoot id="holdings-foot"></tfoot>
+        </table>
+      </div>
+    </div>
+    <div id="holdings-empty" class="empty-state hidden">
+      <div class="empty-ico">📋</div>
+      <div class="empty-msg">銘柄が登録されていません<br>「銘柄管理」タブから銘柄を追加してください</div>
+      <div class="empty-action"><button class="btn btn-primary" onclick="gotoTab('funds')">＋ 銘柄を追加</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE: PRICE UPDATE ═══ -->
+<section class="page" id="page-price">
+  <div class="sec-head" style="margin-bottom:.85rem">
+    <div class="sec-title">価格の更新</div>
+    <div style="display:flex;gap:.55rem;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-primary" id="auto-btn" onclick="autoUpdatePrices()">🤖 自動更新</button>
+      <button class="btn btn-ghost" onclick="execPriceUpdate()">✓ 手動で本日更新</button>
+    </div>
+  </div>
+  <div class="auto-info-card">
+    <strong>🤖 自動更新</strong> は <strong>Yahoo Finance</strong> から株価・基準価額を一括取得し、米ドル/円レートも自動更新します。<br>
+    ご利用には銘柄ごとに <strong>ティッカーシンボル</strong> の設定が必要です（「銘柄管理」→ 編集から設定できます）。<br>
+    <span style="font-size:.72rem">例）日本株: <code style="background:rgba(255,255,255,.07);padding:.1rem .3rem;border-radius:3px">7203.T</code>（トヨタ）　米国株: <code style="background:rgba(255,255,255,.07);padding:.1rem .3rem;border-radius:3px">AAPL</code>　投資信託: <code style="background:rgba(255,255,255,.07);padding:.1rem .3rem;border-radius:3px">1482.T</code></span>
+  </div>
+  <div id="auto-status-bar" class="hidden" style="margin-bottom:.85rem;padding:.6rem .9rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);font-size:.8rem;color:var(--muted)"></div>
+  <div id="price-form-wrap"></div>
+  <div id="price-empty" class="empty-state hidden">
+    <div class="empty-ico">💹</div>
+    <div class="empty-msg">銘柄が登録されていません</div>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE: FUNDS ═══ -->
+<section class="page" id="page-funds">
+  <div class="sec-head" style="margin-bottom:1.25rem">
+    <div class="sec-title">銘柄管理</div>
+    <button class="btn btn-primary" id="add-fund-btn" onclick="openFundModal(null)">＋ 銘柄を追加</button>
+  </div>
+  <div id="fund-list-wrap"></div>
+  <div id="fund-list-empty" class="empty-state hidden">
+    <div class="empty-ico">📋</div>
+    <div class="empty-msg">まだ銘柄が登録されていません<br>「＋ 銘柄を追加」から始めましょう</div>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE: HISTORY ═══ -->
+<section class="page" id="page-history">
+  <div class="hist-head">
+    <button class="btn btn-primary" onclick="saveSnapshot()">📅 今月の記録を保存</button>
+    <span class="hist-note">月末に押すと現時点の評価額・元本をスナップショット保存します</span>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <div class="sec-head">
+      <div class="sec-title">資産推移グラフ</div>
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="setLineMode('total',this)">全体</button>
+        <button class="sub-tab" onclick="setLineMode('cat',this)">カテゴリ別</button>
+      </div>
+    </div>
+    <div class="line-wrap"><canvas id="line-canvas"></canvas></div>
+    <div id="line-empty" class="empty-state hidden" style="padding:1.5rem">
+      <div class="empty-ico">📅</div>
+      <div class="empty-msg">記録がまだありません</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title" style="margin-bottom:.9rem">記録一覧</div>
+    <div class="tbl-scroll">
+      <table>
+        <thead><tr>
+          <th>年月</th><th>総評価額</th><th>総元本</th><th>損益</th><th>損益率</th>
+          <th>積立NISA</th><th>スポット投信</th><th>個別株</th><th></th>
+        </tr></thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+    </div>
+    <div id="hist-empty" class="empty-state hidden">
+      <div class="empty-ico">📅</div>
+      <div class="empty-msg">まだ記録がありません<br>月末に「今月の記録を保存」を押してください</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE: SETTINGS ═══ -->
+<section class="page" id="page-settings">
+  <div class="settings-stack">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:.9rem">データのエクスポート</div>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:.9rem">
+        銘柄・価格・推移記録のすべてをJSONファイルでダウンロードします。定期的なバックアップにお使いください。
+      </p>
+      <button class="btn btn-primary" onclick="doExport()">⬇ JSONでエクスポート</button>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:.9rem">データのインポート</div>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:.2rem">
+        エクスポートしたJSONファイルを読み込みます。
+      </p>
+      <p style="font-size:.8rem;color:var(--red);margin-bottom:.75rem;font-weight:500">
+        ⚠️ 現在のデータはすべて上書きされます
+      </p>
+      <div class="imp-zone" onclick="document.getElementById('imp-file').click()">
+        <div style="font-size:1.75rem;margin-bottom:.4rem">📂</div>
+        <div style="font-size:.8rem;color:var(--muted)">クリックしてJSONファイルを選択</div>
+      </div>
+      <input type="file" id="imp-file" accept=".json" style="display:none" onchange="doImport(event)">
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:.75rem;color:var(--red)">データの削除</div>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:.9rem">
+        すべての銘柄・価格・推移データを削除します。この操作は元に戻せません。
+      </p>
+      <button class="btn btn-danger" onclick="doClearAll()">🗑 すべてのデータを削除</button>
+    </div>
+  </div>
+</section>
+
+</div><!-- /main -->
+
+<!-- ═══════════════════════════════════ MODAL ═══ -->
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modal-headline">銘柄を追加</div>
+      <button class="modal-close" onclick="closeFundModal()" aria-label="閉じる">×</button>
+    </div>
+    <form id="fund-form" onsubmit="submitFundForm(event)" novalidate>
+      <input type="hidden" id="f-id">
+
+      <!-- 基本情報 -->
+      <div class="form-section-label">基本情報</div>
+      <div class="form-group">
+        <label class="form-label">カテゴリ<span class="req">*</span></label>
+        <select id="f-type" onchange="syncModalFields()">
+          <option value="nisa">① 積立NISA（投資信託・毎月定額）</option>
+          <option value="spot">② スポット購入（投資信託）</option>
+          <option value="stock">③ 個別株（日本株・米国株）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">銘柄名<span class="req">*</span></label>
+        <input type="text" id="f-name" placeholder="例: eMAXIS Slim 全世界株式" maxlength="50">
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          ティッカーシンボル
+          <span style="color:var(--muted);font-weight:400;font-size:.72rem">（自動価格取得に使用・任意）</span>
+        </label>
+        <input type="text" id="f-ticker" placeholder="例: AAPL / 7203.T / 1482.T" maxlength="20" style="text-transform:uppercase">
+        <div class="field-hint">Yahoo Finance のシンボルを入力すると「🤖 自動更新」で価格を自動取得できます。<br>日本株は末尾に <strong>.T</strong> を付加（例: <strong>7203.T</strong>）。投資信託は Yahoo Finance Japan で検索してください。</div>
+      </div>
+
+      <!-- NISA fields -->
+      <div id="grp-nisa">
+        <div class="form-section-label">積立情報</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">積立開始月<span class="req">*</span></label>
+            <input type="month" id="f-start">
+          </div>
+          <div class="form-group">
+            <label class="form-label">毎月積立額（円）<span class="req">*</span></label>
+            <input type="number" id="f-monthly" placeholder="33333" min="1" step="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Spot trust fields -->
+      <div id="grp-spot" class="hidden">
+        <div class="form-section-label">購入情報</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">購入日<span class="req">*</span></label>
+            <input type="date" id="f-buydate">
+          </div>
+          <div class="form-group">
+            <label class="form-label">購入金額（円）<span class="req">*</span></label>
+            <input type="number" id="f-buyamt" placeholder="500000" min="1" step="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Trust common: units -->
+      <div id="grp-trust-units">
+        <div class="form-group">
+          <label class="form-label">保有口数<span class="req">*</span></label>
+          <input type="number" id="f-units" placeholder="例: 12345678" min="0" step="1">
+          <div class="field-hint">現在の保有口数（証券会社の明細に記載）</div>
+        </div>
+      </div>
+
+      <!-- Stock fields -->
+      <div id="grp-stock" class="hidden">
+        <div class="form-section-label">購入情報</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">市場<span class="req">*</span></label>
+            <select id="f-market" onchange="syncModalFields()">
+              <option value="jp">🇯🇵 日本株（円）</option>
+              <option value="us">🇺🇸 米国株（ドル）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">購入日<span class="req">*</span></label>
+            <input type="date" id="f-sdate">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">購入株数<span class="req">*</span></label>
+            <input type="number" id="f-shares" placeholder="100" min="0" step="0.001">
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="lbl-buyprice">購入単価（円）<span class="req">*</span></label>
+            <input type="number" id="f-buyprice" placeholder="1500" min="0" step="0.001">
+          </div>
+        </div>
+        <div id="grp-us-buy" class="hidden">
+          <div class="form-group">
+            <label class="form-label">購入時の為替レート（円/ドル）<span class="req">*</span></label>
+            <input type="number" id="f-buyfx" placeholder="例: 150.0" min="0" step="0.01">
+            <div class="field-hint">元本計算に使用します（購入時のレートを入力）</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current price (optional) -->
+      <div id="grp-cur-price">
+        <div class="form-section-label">現在価格（任意・あとで更新可）</div>
+        <div id="grp-trust-price" class="form-row" style="align-items:start">
+          <div class="form-group">
+            <label class="form-label">基準価額（円 / 1万口）</label>
+            <input type="number" id="f-trust-price" placeholder="例: 18250" min="0" step="1">
+          </div>
+        </div>
+        <div id="grp-stock-price" class="hidden form-row" style="align-items:start">
+          <div class="form-group">
+            <label class="form-label" id="lbl-curprice">現在株価（円）</label>
+            <input type="number" id="f-stockprice" placeholder="株価" min="0" step="0.001">
+          </div>
+          <div class="form-group" id="grp-us-cur" style="display:none">
+            <label class="form-label">現在の為替レート（円/ドル）</label>
+            <input type="number" id="f-curfx" placeholder="例: 150.0" min="0" step="0.01">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" onclick="closeFundModal()">キャンセル</button>
+        <button type="submit" class="btn btn-primary">保存する</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast-el"></div>
+
+<!-- ═══════════════════════════════════ SCRIPT ═══ -->
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════════
+   1. CONSTANTS
+══════════════════════════════════════════════════ */
+const FUND_COLORS = [
+  '#c9a227','#4a9eff','#3dd68c','#f87171',
+  '#a78bfa','#fb923c','#34d399','#e879f9',
+  '#fbbf24','#60a5fa','#86efac','#fca5a5'
+];
+const CAT_COLORS = { nisa:'#c9a227', spot:'#4a9eff', stock:'#3dd68c' };
+
+/* ══════════════════════════════════════════════════
+   2. STATE
+══════════════════════════════════════════════════ */
+const A = {
+  funds: [],
+  history: []
+};
+let currentPage = 'dashboard';
+let pieMode  = 'cat';   // 'cat' | 'fund'
+let lineMode = 'total'; // 'total' | 'cat'
+let pieChart = null, barChart = null, lineChart = null;
+
+/* ══════════════════════════════════════════════════
+   3. STORAGE
+══════════════════════════════════════════════════ */
+function loadStorage() {
+  try {
+    const f = localStorage.getItem('ptfv2_funds');
+    const h = localStorage.getItem('ptfv2_hist');
+    if (f) A.funds   = JSON.parse(f);
+    if (h) A.history = JSON.parse(h);
+  } catch(e) { console.error('Load error', e); }
+}
+function saveStorage() {
+  localStorage.setItem('ptfv2_funds', JSON.stringify(A.funds));
+  localStorage.setItem('ptfv2_hist',  JSON.stringify(A.history));
+}
+
+/* ══════════════════════════════════════════════════
+   4. CALCULATIONS
+══════════════════════════════════════════════════ */
+function calcMonths(startYM) {
+  const s = new Date(startYM + '-01');
+  const n = new Date();
+  return Math.max(1,
+    (n.getFullYear() - s.getFullYear()) * 12 +
+    (n.getMonth()    - s.getMonth()) + 1
+  );
+}
+
+function getPrincipal(f) {
+  switch (f.type) {
+    case 'nisa':
+      return (f.monthlyAmount || 0) * calcMonths(f.startDate || '2020-01');
+    case 'spot':
+      return f.buyAmount || 0;
+    case 'stock':
+      if (f.market === 'us')
+        return (f.shares || 0) * (f.buyPrice || 0) * (f.buyFxRate || 150);
+      return (f.shares || 0) * (f.buyPrice || 0);
+  }
+  return 0;
+}
+
+function getEval(f) {
+  if (!f.currentPrice) return 0;
+  switch (f.type) {
+    case 'nisa':
+    case 'spot':
+      return (f.units || 0) * f.currentPrice / 10000;
+    case 'stock':
+      if (f.market === 'us')
+        return (f.shares || 0) * f.currentPrice * (f.currentFxRate || f.buyFxRate || 150);
+      return (f.shares || 0) * f.currentPrice;
+  }
+  return 0;
+}
+
+function getProfit(f)     { return getEval(f) - getPrincipal(f); }
+function getProfitPct(f)  {
+  const p = getPrincipal(f);
+  return p > 0 ? (getProfit(f) / p) * 100 : 0;
+}
+
+function catTotals(type) {
+  const fs = A.funds.filter(f => f.type === type);
+  const ev = fs.reduce((s,f) => s + getEval(f), 0);
+  const pr = fs.reduce((s,f) => s + getPrincipal(f), 0);
+  return { ev, pr, profit: ev - pr, pct: pr > 0 ? (ev - pr) / pr * 100 : 0 };
+}
+function stockTotals() {
+  const fs = A.funds.filter(f => f.type === 'stock');
+  const ev = fs.reduce((s,f) => s + getEval(f), 0);
+  const pr = fs.reduce((s,f) => s + getPrincipal(f), 0);
+  return { ev, pr, profit: ev - pr, pct: pr > 0 ? (ev - pr) / pr * 100 : 0 };
+}
+function grandTotals() {
+  const ev = A.funds.reduce((s,f) => s + getEval(f), 0);
+  const pr = A.funds.reduce((s,f) => s + getPrincipal(f), 0);
+  return { ev, pr, profit: ev - pr, pct: pr > 0 ? (ev - pr) / pr * 100 : 0 };
+}
+
+/* ══════════════════════════════════════════════════
+   5. FORMATTERS
+══════════════════════════════════════════════════ */
+const yen = v => new Intl.NumberFormat('ja-JP', {
+  style: 'currency', currency: 'JPY', maximumFractionDigits: 0
+}).format(Math.round(v));
+
+const pct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+
+const man = v => {           // 万円表示
+  const a = Math.abs(v);
+  return a >= 10000 ? (v / 10000).toFixed(1) + '万円' : yen(v);
+};
+
+const cc = v => v > 0 ? 'c-green' : v < 0 ? 'c-red' : '';
+
+const fmtDate = s => {
+  if (!s) return '未更新';
+  const d = new Date(s);
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+};
+
+function catBadge(f) {
+  if (f.type === 'nisa')  return '<span class="badge badge-nisa">積立NISA</span>';
+  if (f.type === 'spot')  return '<span class="badge badge-spot">スポット投信</span>';
+  if (f.type === 'stock')
+    return f.market === 'us'
+      ? '<span class="badge badge-us">🇺🇸 米国株</span>'
+      : '<span class="badge badge-jp">🇯🇵 日本株</span>';
+  return '';
+}
+
+/* ══════════════════════════════════════════════════
+   6. TAB NAVIGATION
+══════════════════════════════════════════════════ */
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => gotoTab(btn.dataset.page));
+});
+
+function gotoTab(pageId) {
+  currentPage = pageId;
+  document.querySelectorAll('.nav-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.page === pageId)
+  );
+  document.querySelectorAll('.page').forEach(p =>
+    p.classList.toggle('active', p.id === 'page-' + pageId)
+  );
+  renderPage();
+}
+
+function renderPage() {
+  switch (currentPage) {
+    case 'dashboard': renderDashboard(); break;
+    case 'price':     renderPriceForm(); break;
+    case 'funds':     renderFundList(); break;
+    case 'history':   renderHistory(); break;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   7. DASHBOARD
+══════════════════════════════════════════════════ */
+function renderDashboard() {
+  renderSummaryCards();
+  renderCategoryCards();
+  renderHoldingsTable();
+  renderPieChart();
+  renderBarChart();
+  refreshBadge();
+}
+
+/* 7.1 Summary Cards */
+function renderSummaryCards() {
+  const t = grandTotals();
+  document.getElementById('sum-grid').innerHTML = `
+    <div class="sum-card">
+      <div class="sum-label">総評価額</div>
+      <div class="sum-value col-gold">${yen(t.ev)}</div>
+      <div class="sum-sub">${A.funds.length} 銘柄</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">総元本</div>
+      <div class="sum-value">${yen(t.pr)}</div>
+      <div class="sum-sub">投資済み金額</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">総損益</div>
+      <div class="sum-value ${cc(t.profit)}">${t.profit >= 0 ? '+' : ''}${yen(t.profit)}</div>
+      <div class="sum-sub">評価額 ー 元本</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">総損益率</div>
+      <div class="sum-value ${cc(t.pct)}">${pct(t.pct)}</div>
+      <div class="sum-sub">損益 ÷ 元本 × 100</div>
+    </div>`;
+}
+
+/* 7.2 Category Cards */
+function renderCategoryCards() {
+  const n = catTotals('nisa'), s = catTotals('spot'), k = stockTotals();
+  const card = (cls, label, t) => `
+    <div class="cat-card ${cls}">
+      <div class="cat-name ${cls}">${label}</div>
+      <div class="cat-row"><span class="cat-key">評価額</span><span class="cat-big ${cc(0)}">${yen(t.ev)}</span></div>
+      <div class="cat-row"><span class="cat-key">元本</span><span>${yen(t.pr)}</span></div>
+      <div class="cat-row"><span class="cat-key">損益</span>
+        <span class="${cc(t.profit)}">${t.profit >= 0 ? '+' : ''}${yen(t.profit)}</span></div>
+      <div class="cat-row"><span class="cat-key">損益率</span>
+        <span class="${cc(t.pct)}">${pct(t.pct)}</span></div>
+    </div>`;
+  document.getElementById('cat-grid').innerHTML =
+    card('nisa', '① 積立NISA', n) +
+    card('spot', '② スポット投信', s) +
+    card('stock','③ 個別株', k);
+}
+
+/* 7.3 Holdings Table */
+function renderHoldingsTable() {
+  const tbody  = document.getElementById('holdings-body');
+  const tfoot  = document.getElementById('holdings-foot');
+  const empty  = document.getElementById('holdings-empty');
+  const tableW = document.getElementById('holdings-table-wrap');
+
+  if (!A.funds.length) {
+    tableW.style.display = 'none';
+    empty.classList.remove('hidden');
+    return;
+  }
+  tableW.style.display = '';
+  empty.classList.add('hidden');
+
+  const sorted = [...A.funds].sort((a, b) => {
+    const o = { nisa: 0, spot: 1, stock: 2 };
+    return (o[a.type] ?? 9) - (o[b.type] ?? 9);
+  });
+  const totalEv = sorted.reduce((s, f) => s + getEval(f), 0);
+
+  tbody.innerHTML = sorted.map((f, i) => {
+    const pr = getPrincipal(f), ev = getEval(f),
+          pf = getProfit(f),   rt = getProfitPct(f);
+    const idx = A.funds.indexOf(f);
+    return `
+      <tr>
+        <td class="td-name">
+          <div style="display:flex;align-items:center;gap:.5rem">
+            <span class="dot" style="background:${FUND_COLORS[idx % FUND_COLORS.length]}"></span>
+            <div>
+              <div>${f.name}</div>
+              <div class="td-sub">${f.type==='stock'&&f.market==='us'?'💲 USD':''}${f.type==='nisa'?'積立: '+yen(f.monthlyAmount||0)+'/月':''}</div>
+            </div>
+          </div>
+        </td>
+        <td>${catBadge(f)}</td>
+        <td>${yen(pr)}</td>
+        <td class="c-gold">${yen(ev)}</td>
+        <td class="${cc(pf)}">${pf >= 0 ? '+' : ''}${yen(pf)}</td>
+        <td class="${cc(rt)}">${pct(rt)}</td>
+      </tr>`;
+  }).join('');
+
+  const t = grandTotals();
+  tfoot.innerHTML = `
+    <tr>
+      <td colspan="2">合計</td>
+      <td>${yen(t.pr)}</td>
+      <td class="c-gold">${yen(t.ev)}</td>
+      <td class="${cc(t.profit)}">${t.profit >= 0 ? '+' : ''}${yen(t.profit)}</td>
+      <td class="${cc(t.pct)}">${pct(t.pct)}</td>
+    </tr>`;
+}
+
+/* 7.4 Pie Chart */
+function setPieMode(mode, btn) {
+  pieMode = mode;
+  btn.closest('.sub-tabs').querySelectorAll('.sub-tab')
+    .forEach(b => b.classList.toggle('active', b === btn));
+  renderPieChart();
+}
+
+function renderPieChart() {
+  const canvas = document.getElementById('pie-canvas');
+  if (!canvas) return;
+  if (pieChart) { pieChart.destroy(); pieChart = null; }
+  if (!A.funds.length) return;
+
+  let labels, data, colors;
+  if (pieMode === 'cat') {
+    const n = catTotals('nisa'), s = catTotals('spot'), k = stockTotals();
+    labels = ['積立NISA', 'スポット投信', '個別株'];
+    data   = [n.ev, s.ev, k.ev];
+    colors = [CAT_COLORS.nisa, CAT_COLORS.spot, CAT_COLORS.stock];
+  } else {
+    labels = A.funds.map(f => f.name.length > 14 ? f.name.slice(0, 14) + '…' : f.name);
+    data   = A.funds.map(f => getEval(f));
+    colors = FUND_COLORS.slice(0, A.funds.length);
+  }
+
+  const total = data.reduce((a, b) => a + b, 0);
+  pieChart = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#07111f', hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: '#6e8fac', font: { family: 'Noto Sans JP', size: 10 },
+            padding: 10, usePointStyle: true, pointStyleWidth: 7
+          }
+        },
+        tooltip: {
+          backgroundColor: '#0e2040', borderColor: '#1b3558', borderWidth: 1,
+          callbacks: {
+            label: ctx => {
+              const v = ctx.parsed;
+              const p = total > 0 ? (v / total * 100).toFixed(1) : '0.0';
+              return `  ${yen(v)}  (${p}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+/* 7.5 Bar Chart */
+function renderBarChart() {
+  const canvas = document.getElementById('bar-canvas');
+  if (!canvas) return;
+  if (barChart) { barChart.destroy(); barChart = null; }
+  if (!A.funds.length) return;
+
+  const labels = A.funds.map(f => f.name.length > 9 ? f.name.slice(0, 9) + '…' : f.name);
+  const data   = A.funds.map(f => Math.round(getProfit(f)));
+
+  barChart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: '損益（円）',
+        data,
+        backgroundColor: data.map(v => v >= 0 ? 'rgba(61,214,140,.75)' : 'rgba(248,113,113,.75)'),
+        borderColor:     data.map(v => v >= 0 ? '#3dd68c' : '#f87171'),
+        borderWidth: 1,
+        borderRadius: 4,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0e2040', borderColor: '#1b3558', borderWidth: 1,
+          callbacks: {
+            label: ctx => `  ${ctx.parsed.y >= 0 ? '+' : ''}${yen(ctx.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#6e8fac', font: { family: 'Noto Sans JP', size: 10 } },
+          grid:  { color: 'rgba(27,53,88,.4)' }
+        },
+        y: {
+          ticks: {
+            color: '#6e8fac', font: { family: 'Noto Sans JP', size: 10 },
+            callback: v => man(v)
+          },
+          grid: { color: 'rgba(27,53,88,.4)' }
+        }
+      }
+    }
+  });
+}
+
+/* Badge */
+function refreshBadge() {
+  const last = A.funds.reduce((l, f) => (
+    !f.lastUpdate ? l : (!l || f.lastUpdate > l ? f.lastUpdate : l)
+  ), null);
+  document.getElementById('hdr-badge').innerHTML = last
+    ? `<div class="last-update">🕐 最終更新: ${fmtDate(last)}</div>` : '';
+}
+
+/* ══════════════════════════════════════════════════
+   8. PRICE UPDATE
+══════════════════════════════════════════════════ */
+function renderPriceForm() {
+  const wrap  = document.getElementById('price-form-wrap');
+  const empty = document.getElementById('price-empty');
+
+  if (!A.funds.length) {
+    wrap.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  const trusts   = A.funds.filter(f => f.type === 'nisa' || f.type === 'spot');
+  const jpStocks = A.funds.filter(f => f.type === 'stock' && f.market === 'jp');
+  const usStocks = A.funds.filter(f => f.type === 'stock' && f.market === 'us');
+
+  let html = '';
+
+  if (trusts.length) {
+    html += `<div class="pu-section">
+      <div class="pu-section-head">投資信託（積立NISA・スポット）</div>`;
+    html += trusts.map(f => `
+      <div class="pu-row">
+        <div>
+          <div class="pu-name" style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+            ${f.name} ${catBadge(f)}
+            ${f.ticker
+              ? `<span class="ticker-badge ok">🤖 ${f.ticker}</span>`
+              : `<span class="ticker-badge none">手動のみ</span>`}
+            <span id="st-${f.id}" class="fetch-status"></span>
+          </div>
+          <div class="pu-current">
+            現在: ${f.currentPrice ? f.currentPrice.toLocaleString() + ' 円' : '未設定'}
+            ${f.lastUpdate ? `（${fmtDate(f.lastUpdate)} 更新）` : ''}
+          </div>
+        </div>
+        <div class="pu-inputs">
+          <input type="number" id="pi-${f.id}"
+            value="${f.currentPrice || ''}" placeholder="基準価額" min="0" step="1">
+          <span class="pu-unit">円 / 1万口</span>
+        </div>
+      </div>`).join('');
+    html += '</div>';
+  }
+
+  if (jpStocks.length) {
+    html += `<div class="pu-section">
+      <div class="pu-section-head stock">個別株 ― 日本株（円）</div>`;
+    html += jpStocks.map(f => `
+      <div class="pu-row">
+        <div>
+          <div class="pu-name" style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+            🇯🇵 ${f.name}
+            ${f.ticker
+              ? `<span class="ticker-badge ok">🤖 ${f.ticker}</span>`
+              : `<span class="ticker-badge none">手動のみ</span>`}
+            <span id="st-${f.id}" class="fetch-status"></span>
+          </div>
+          <div class="pu-current">
+            現在: ${f.currentPrice ? f.currentPrice.toLocaleString() + ' 円' : '未設定'}
+            ${f.lastUpdate ? `（${fmtDate(f.lastUpdate)} 更新）` : ''}
+          </div>
+        </div>
+        <div class="pu-inputs">
+          <input type="number" id="pi-${f.id}"
+            value="${f.currentPrice || ''}" placeholder="株価" min="0" step="0.01">
+          <span class="pu-unit">円 / 株</span>
+        </div>
+      </div>`).join('');
+    html += '</div>';
+  }
+
+  if (usStocks.length) {
+    html += `<div class="pu-section">
+      <div class="pu-section-head stock">個別株 ― 米国株（ドル）</div>`;
+    html += usStocks.map(f => `
+      <div class="pu-row">
+        <div>
+          <div class="pu-name" style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+            🇺🇸 ${f.name}
+            ${f.ticker
+              ? `<span class="ticker-badge ok">🤖 ${f.ticker}</span>`
+              : `<span class="ticker-badge none">手動のみ</span>`}
+            <span id="st-${f.id}" class="fetch-status"></span>
+          </div>
+          <div class="pu-current">
+            現在: ${f.currentPrice ? '$' + f.currentPrice : '未設定'}
+            ${f.currentFxRate ? ' × ' + f.currentFxRate + '円' : ''}
+            ${f.lastUpdate ? `（${fmtDate(f.lastUpdate)} 更新）` : ''}
+          </div>
+        </div>
+        <div class="pu-inputs">
+          <input type="number" id="pi-${f.id}"
+            value="${f.currentPrice || ''}" placeholder="$株価" min="0" step="0.001">
+          <span class="pu-unit">$ / 株</span>
+          <input type="number" id="fx-${f.id}"
+            value="${f.currentFxRate || ''}" placeholder="為替" min="0" step="0.01" style="width:85px">
+          <span class="pu-unit">円 / $</span>
+        </div>
+      </div>`).join('');
+    html += '</div>';
+  }
+
+  wrap.innerHTML = html;
+}
+
+function execPriceUpdate() {
+  const today = new Date().toISOString().split('T')[0];
+  let count = 0;
+  A.funds.forEach(f => {
+    const inp = document.getElementById('pi-' + f.id);
+    if (inp && inp.value !== '') {
+      const v = parseFloat(inp.value);
+      if (!isNaN(v) && v >= 0) { f.currentPrice = v; f.lastUpdate = today; count++; }
+    }
+    if (f.type === 'stock' && f.market === 'us') {
+      const fx = document.getElementById('fx-' + f.id);
+      if (fx && fx.value !== '') {
+        const fv = parseFloat(fx.value);
+        if (!isNaN(fv) && fv > 0) f.currentFxRate = fv;
+      }
+    }
+  });
+  if (count > 0) {
+    saveStorage();
+    showToast(`${count} 件の価格を更新しました ✓`);
+    renderPriceForm();
+    refreshBadge();
+  } else {
+    showToast('更新する価格を入力してください', true);
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   8b. AUTO PRICE UPDATE
+══════════════════════════════════════════════════ */
+
+/** タイムアウト付き fetch */
+function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const tid  = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(tid));
+}
+
+/** Yahoo Finance から価格を取得（allorigins.win CORS プロキシ経由） */
+async function fetchYahooPrice(symbol) {
+  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1d`;
+  const proxy    = `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`;
+  const r = await fetchWithTimeout(proxy, 10000);
+  if (!r.ok) return null;
+  const d = await r.json();
+  return d?.chart?.result?.[0]?.meta?.regularMarketPrice ?? null;
+}
+
+/** USD/JPY レートを取得（複数ソースをフォールバック） */
+async function fetchFxRate() {
+  // ソース1: open.er-api.com (無料・APIキー不要)
+  try {
+    const r = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 6000);
+    const d = await r.json();
+    if (d?.rates?.JPY) return +d.rates.JPY.toFixed(2);
+  } catch(e) {}
+  // ソース2: フォールバック（fawazahmed0 CDN）
+  try {
+    const r = await fetchWithTimeout('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', 6000);
+    const d = await r.json();
+    if (d?.usd?.jpy) return +d.usd.jpy.toFixed(2);
+  } catch(e) {}
+  return null;
+}
+
+/** ステータスバーを更新 */
+function setStatusBar(html) {
+  const bar = document.getElementById('auto-status-bar');
+  if (!bar) return;
+  bar.innerHTML = html;
+  bar.classList.toggle('hidden', !html);
+}
+
+/** ステータスバッジを更新（個別銘柄） */
+function setFetchStatus(id, html) {
+  const el = document.getElementById('st-' + id);
+  if (el) el.innerHTML = html;
+}
+
+/** メイン: 自動更新 */
+async function autoUpdatePrices() {
+  if (!A.funds.length) { showToast('銘柄が登録されていません', true); return; }
+
+  const btn   = document.getElementById('auto-btn');
+  const today = new Date().toISOString().split('T')[0];
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin-ico">⏳</span> 取得中...';
+  setStatusBar('<span class="spin-ico">⏳</span> 接続中...');
+
+  // ── STEP 1: 為替レート取得 ──
+  setStatusBar('💱 USD/JPY レートを取得中...');
+  let fxRate = await fetchFxRate();
+  const fxMsg = fxRate
+    ? `<span style="color:var(--green)">✓ USD/JPY: <strong>${fxRate}</strong> 円</span>`
+    : `<span style="color:var(--red)">⚠ 為替レート取得失敗</span>`;
+
+  // ── STEP 2: ティッカー付き銘柄の価格取得 ──
+  const tickerFunds = A.funds.filter(f => f.ticker && f.ticker.trim());
+  const noTickerCount = A.funds.length - tickerFunds.length;
+  let ok = 0, fail = 0;
+
+  if (tickerFunds.length > 0) {
+    setStatusBar(`${fxMsg}　　📡 株価を取得中 (0 / ${tickerFunds.length})...`);
+
+    for (const f of tickerFunds) {
+      setFetchStatus(f.id, '<span class="fetch-status loading"><span class="spin-ico">⏳</span></span>');
+      try {
+        const price = await fetchYahooPrice(f.ticker.trim());
+        if (price !== null && price > 0) {
+          f.currentPrice = price;
+          f.lastUpdate   = today;
+          // 米国株: 為替レートも更新
+          if (f.type === 'stock' && f.market === 'us' && fxRate) {
+            f.currentFxRate = fxRate;
+          }
+          ok++;
+          setFetchStatus(f.id, `<span class="fetch-status success">✓ ${price.toLocaleString()}</span>`);
+        } else {
+          fail++;
+          setFetchStatus(f.id, '<span class="fetch-status error">✗ 取得失敗</span>');
+        }
+      } catch(e) {
+        fail++;
+        setFetchStatus(f.id, '<span class="fetch-status error">✗ エラー</span>');
+      }
+      setStatusBar(`${fxMsg}　　📡 株価を取得中 (${ok + fail} / ${tickerFunds.length})...`);
+    }
+  }
+
+  // ── STEP 3: ティッカーなし米国株の為替レートだけ更新 ──
+  if (fxRate) {
+    A.funds
+      .filter(f => f.type === 'stock' && f.market === 'us' && (!f.ticker))
+      .forEach(f => { f.currentFxRate = fxRate; });
+  }
+
+  saveStorage();
+  btn.disabled = false;
+  btn.innerHTML = '🤖 自動更新';
+  if (currentPage === 'dashboard') renderDashboard();
+  refreshBadge();
+
+  // ── 結果ステータスバー ──
+  const parts = [];
+  if (fxRate) parts.push(`<span style="color:var(--green)">✓ USD/JPY: ${fxRate}円</span>`);
+  else        parts.push(`<span style="color:var(--orange)">⚠ 為替レート取得失敗</span>`);
+  if (ok > 0)   parts.push(`<span style="color:var(--green)">✓ ${ok}件の価格を更新</span>`);
+  if (fail > 0) parts.push(`<span style="color:var(--red)">✗ ${fail}件失敗</span>`);
+  if (noTickerCount > 0) parts.push(`<span style="color:var(--muted)">（${noTickerCount}件はティッカー未設定のため手動更新が必要）</span>`);
+  setStatusBar('🕐 ' + today + '　　' + parts.join('　　'));
+
+  // ── トースト通知 ──
+  if (tickerFunds.length === 0) {
+    showToast('ティッカーが未設定です。銘柄管理で設定してください', true);
+  } else if (ok > 0) {
+    showToast(`✓ ${ok}件の価格を自動更新しました${fail > 0 ? `（${fail}件失敗）` : ''}`);
+  } else {
+    showToast('価格の取得に失敗しました。ティッカーシンボルを確認してください', true);
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   9. FUND MANAGEMENT
+══════════════════════════════════════════════════ */
+function renderFundList() {
+  const wrap  = document.getElementById('fund-list-wrap');
+  const empty = document.getElementById('fund-list-empty');
+
+  if (!A.funds.length) {
+    wrap.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  const sorted = [...A.funds].sort((a, b) => {
+    const o = { nisa: 0, spot: 1, stock: 2 };
+    return (o[a.type] ?? 9) - (o[b.type] ?? 9);
+  });
+
+  wrap.innerHTML = sorted.map(f => {
+    const ev = getEval(f), rt = getProfitPct(f), pf = getProfit(f);
+    const mktPfx = f.type === 'stock' ? (f.market === 'us' ? '🇺🇸 ' : '🇯🇵 ') : '';
+    const meta = getFundMetaStr(f);
+    return `
+      <div class="fund-item">
+        ${catBadge(f)}
+        <div class="fund-item-info">
+          <div class="fund-item-name">${mktPfx}${f.name}</div>
+          <div class="fund-item-meta">${meta} &nbsp;|&nbsp; 評価額: ${yen(ev)} &nbsp;|&nbsp; 損益率: <span class="${cc(rt)}">${pct(rt)}</span></div>
+        </div>
+        <div class="fund-item-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openFundModal('${f.id}')">編集</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteFund('${f.id}')">削除</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function getFundMetaStr(f) {
+  if (f.type === 'nisa')
+    return `積立: ${(f.monthlyAmount||0).toLocaleString()}円/月 | 口数: ${(f.units||0).toLocaleString()}口`;
+  if (f.type === 'spot')
+    return `購入額: ${yen(f.buyAmount||0)} | 口数: ${(f.units||0).toLocaleString()}口`;
+  if (f.type === 'stock')
+    return `${(f.shares||0).toLocaleString()}株 | 購入単価: ${(f.buyPrice||0).toLocaleString()}${f.market==='us'?' USD':' 円'}`;
+  return '';
+}
+
+/* ── Modal ── */
+function syncModalFields() {
+  const type   = document.getElementById('f-type').value;
+  const market = document.getElementById('f-market').value;
+
+  // Show / hide main groups
+  document.getElementById('grp-nisa').classList.toggle('hidden', type !== 'nisa');
+  document.getElementById('grp-spot').classList.toggle('hidden', type !== 'spot');
+  document.getElementById('grp-trust-units').classList.toggle('hidden', type === 'stock');
+  document.getElementById('grp-stock').classList.toggle('hidden', type !== 'stock');
+  document.getElementById('grp-trust-price').classList.toggle('hidden', type === 'stock');
+  document.getElementById('grp-stock-price').classList.toggle('hidden', type !== 'stock');
+
+  if (type === 'stock') {
+    const isUS = market === 'us';
+    document.getElementById('grp-us-buy').classList.toggle('hidden', !isUS);
+    document.getElementById('grp-us-cur').style.display = isUS ? '' : 'none';
+    document.getElementById('lbl-buyprice').innerHTML =
+      (isUS ? '購入単価（ドル）' : '購入単価（円）') + '<span class="req">*</span>';
+    document.getElementById('lbl-curprice').textContent =
+      isUS ? '現在株価（ドル）' : '現在株価（円）';
+  }
+}
+
+function openFundModal(id) {
+  document.getElementById('fund-form').reset();
+  const today = new Date().toISOString().split('T')[0];
+  const nowYM  = today.slice(0, 7);
+  // Reset defaults
+  document.getElementById('f-start').value   = nowYM;
+  document.getElementById('f-buydate').value = today;
+  document.getElementById('f-sdate').value   = today;
+
+  if (id) {
+    const f = A.funds.find(x => x.id === id);
+    if (!f) return;
+    document.getElementById('modal-headline').textContent = '銘柄を編集';
+    document.getElementById('f-id').value     = f.id;
+    document.getElementById('f-type').value   = f.type;
+    document.getElementById('f-name').value   = f.name;
+    document.getElementById('f-ticker').value = (f.ticker || '').toUpperCase();
+
+    if (f.type === 'nisa') {
+      document.getElementById('f-start').value   = f.startDate || nowYM;
+      document.getElementById('f-monthly').value = f.monthlyAmount || '';
+      document.getElementById('f-units').value   = f.units || '';
+      document.getElementById('f-trust-price').value = f.currentPrice || '';
+    } else if (f.type === 'spot') {
+      document.getElementById('f-buydate').value = f.buyDate || today;
+      document.getElementById('f-buyamt').value  = f.buyAmount || '';
+      document.getElementById('f-units').value   = f.units || '';
+      document.getElementById('f-trust-price').value = f.currentPrice || '';
+    } else if (f.type === 'stock') {
+      document.getElementById('f-market').value    = f.market || 'jp';
+      document.getElementById('f-sdate').value     = f.buyDate || today;
+      document.getElementById('f-shares').value    = f.shares || '';
+      document.getElementById('f-buyprice').value  = f.buyPrice || '';
+      document.getElementById('f-stockprice').value = f.currentPrice || '';
+      if (f.market === 'us') {
+        document.getElementById('f-buyfx').value = f.buyFxRate || '';
+        document.getElementById('f-curfx').value = f.currentFxRate || '';
+      }
+    }
+  } else {
+    document.getElementById('modal-headline').textContent = '銘柄を追加';
+    document.getElementById('f-id').value = '';
+  }
+
+  syncModalFields();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeFundModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function submitFundForm(e) {
+  e.preventDefault();
+  const id     = document.getElementById('f-id').value;
+  const type   = document.getElementById('f-type').value;
+  const name   = document.getElementById('f-name').value.trim();
+  const ticker = document.getElementById('f-ticker').value.trim().toUpperCase();
+  if (!name) { showToast('銘柄名を入力してください', true); return; }
+
+  const today = new Date().toISOString().split('T')[0];
+  let fund = { type, name, ticker: ticker || null };
+
+  if (type === 'nisa') {
+    const startDate     = document.getElementById('f-start').value;
+    const monthlyAmount = parseFloat(document.getElementById('f-monthly').value);
+    const units         = parseFloat(document.getElementById('f-units').value);
+    if (!startDate || isNaN(monthlyAmount) || isNaN(units)) {
+      showToast('必須項目を入力してください', true); return;
+    }
+    fund = { ...fund, startDate, monthlyAmount, units };
+    const p = document.getElementById('f-trust-price').value;
+    if (p) { fund.currentPrice = parseFloat(p); fund.lastUpdate = today; }
+
+  } else if (type === 'spot') {
+    const buyDate   = document.getElementById('f-buydate').value;
+    const buyAmount = parseFloat(document.getElementById('f-buyamt').value);
+    const units     = parseFloat(document.getElementById('f-units').value);
+    if (!buyDate || isNaN(buyAmount) || isNaN(units)) {
+      showToast('必須項目を入力してください', true); return;
+    }
+    fund = { ...fund, buyDate, buyAmount, units };
+    const p = document.getElementById('f-trust-price').value;
+    if (p) { fund.currentPrice = parseFloat(p); fund.lastUpdate = today; }
+
+  } else if (type === 'stock') {
+    const market   = document.getElementById('f-market').value;
+    const buyDate  = document.getElementById('f-sdate').value;
+    const shares   = parseFloat(document.getElementById('f-shares').value);
+    const buyPrice = parseFloat(document.getElementById('f-buyprice').value);
+    if (!buyDate || isNaN(shares) || isNaN(buyPrice)) {
+      showToast('必須項目を入力してください', true); return;
+    }
+    fund = { ...fund, market, buyDate, shares, buyPrice };
+    if (market === 'us') {
+      const bfx = parseFloat(document.getElementById('f-buyfx').value);
+      if (isNaN(bfx) || bfx <= 0) {
+        showToast('購入時の為替レートを入力してください', true); return;
+      }
+      fund.buyFxRate = bfx;
+      const cfx = document.getElementById('f-curfx').value;
+      if (cfx) fund.currentFxRate = parseFloat(cfx);
+    }
+    const sp = document.getElementById('f-stockprice').value;
+    if (sp) { fund.currentPrice = parseFloat(sp); fund.lastUpdate = today; }
+  }
+
+  if (id) {
+    const idx = A.funds.findIndex(x => x.id === id);
+    if (idx >= 0) A.funds[idx] = { ...A.funds[idx], ...fund };
+    showToast('銘柄を更新しました ✓');
+  } else {
+    fund.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    A.funds.push(fund);
+    showToast('銘柄を追加しました ✓');
+  }
+
+  saveStorage();
+  closeFundModal();
+  renderFundList();
+  if (currentPage === 'dashboard') renderDashboard();
+}
+
+function deleteFund(id) {
+  const f = A.funds.find(x => x.id === id);
+  if (!f || !confirm(`「${f.name}」を削除しますか？`)) return;
+  A.funds = A.funds.filter(x => x.id !== id);
+  saveStorage();
+  renderFundList();
+  if (currentPage === 'dashboard') renderDashboard();
+  showToast('銘柄を削除しました');
+}
+
+/* ══════════════════════════════════════════════════
+   10. HISTORY
+══════════════════════════════════════════════════ */
+function renderHistory() {
+  renderLineChart();
+  renderHistTable();
+}
+
+function saveSnapshot() {
+  const now = new Date();
+  const ym  = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const gt  = grandTotals();
+  const n   = catTotals('nisa'), s = catTotals('spot'), k = stockTotals();
+  const snap = {
+    date:    ym,
+    totalEv: Math.round(gt.ev), totalPr: Math.round(gt.pr),
+    nisaEv:  Math.round(n.ev),
+    spotEv:  Math.round(s.ev),
+    stockEv: Math.round(k.ev)
+  };
+  const idx = A.history.findIndex(h => h.date === ym);
+  if (idx >= 0) {
+    if (!confirm(`${ym} のデータはすでに存在します。上書きしますか？`)) return;
+    A.history[idx] = snap;
+  } else {
+    A.history.push(snap);
+    A.history.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  saveStorage();
+  showToast(`${ym} の記録を保存しました ✓`);
+  renderHistory();
+}
+
+function setLineMode(mode, btn) {
+  lineMode = mode;
+  btn.closest('.sub-tabs').querySelectorAll('.sub-tab')
+    .forEach(b => b.classList.toggle('active', b === btn));
+  renderLineChart();
+}
+
+function renderLineChart() {
+  const canvas    = document.getElementById('line-canvas');
+  const emptyEl   = document.getElementById('line-empty');
+  if (!canvas) return;
+  if (lineChart) { lineChart.destroy(); lineChart = null; }
+
+  if (!A.history.length) {
+    emptyEl.classList.remove('hidden');
+    return;
+  }
+  emptyEl.classList.add('hidden');
+
+  const labels = A.history.map(h => h.date);
+  let datasets;
+
+  if (lineMode === 'total') {
+    datasets = [
+      {
+        label: '評価額（万円）',
+        data:  A.history.map(h => +(h.totalEv / 10000).toFixed(2)),
+        borderColor: '#c9a227', backgroundColor: 'rgba(201,162,39,.09)',
+        borderWidth: 2.5, pointRadius: 4.5, pointHoverRadius: 6,
+        fill: true, tension: .35
+      },
+      {
+        label: '元本（万円）',
+        data:  A.history.map(h => +(h.totalPr / 10000).toFixed(2)),
+        borderColor: '#4a9eff', backgroundColor: 'rgba(74,158,255,.05)',
+        borderWidth: 2, pointRadius: 4, pointHoverRadius: 6,
+        borderDash: [6, 3], fill: true, tension: .35
+      }
+    ];
+  } else {
+    datasets = [
+      {
+        label: '積立NISA（万円）',
+        data:  A.history.map(h => +((h.nisaEv || 0) / 10000).toFixed(2)),
+        borderColor: CAT_COLORS.nisa, backgroundColor: 'rgba(201,162,39,.07)',
+        borderWidth: 2, pointRadius: 4, fill: false, tension: .35
+      },
+      {
+        label: 'スポット投信（万円）',
+        data:  A.history.map(h => +((h.spotEv || 0) / 10000).toFixed(2)),
+        borderColor: CAT_COLORS.spot, backgroundColor: 'rgba(74,158,255,.07)',
+        borderWidth: 2, pointRadius: 4, fill: false, tension: .35
+      },
+      {
+        label: '個別株（万円）',
+        data:  A.history.map(h => +((h.stockEv || 0) / 10000).toFixed(2)),
+        borderColor: CAT_COLORS.stock, backgroundColor: 'rgba(61,214,140,.07)',
+        borderWidth: 2, pointRadius: 4, fill: false, tension: .35
+      }
+    ];
+  }
+
+  lineChart = new Chart(canvas, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#6e8fac', font: { family: 'Noto Sans JP', size: 11 },
+            usePointStyle: true, padding: 14
+          }
+        },
+        tooltip: {
+          backgroundColor: '#0e2040', borderColor: '#1b3558', borderWidth: 1,
+          callbacks: {
+            label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} 万円`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#6e8fac', font: { family: 'Noto Sans JP', size: 11 } },
+          grid:  { color: 'rgba(27,53,88,.42)' }
+        },
+        y: {
+          ticks: {
+            color: '#6e8fac', font: { family: 'Noto Sans JP', size: 11 },
+            callback: v => v + '万円'
+          },
+          grid: { color: 'rgba(27,53,88,.42)' }
+        }
+      }
+    }
+  });
+}
+
+function renderHistTable() {
+  const tbody = document.getElementById('hist-body');
+  const empty = document.getElementById('hist-empty');
+  if (!A.history.length) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  tbody.innerHTML = [...A.history].reverse().map(h => {
+    const pf = h.totalEv - h.totalPr;
+    const rt = h.totalPr > 0 ? (pf / h.totalPr * 100) : 0;
+    return `
+      <tr>
+        <td><strong>${h.date}</strong></td>
+        <td class="c-gold">${yen(h.totalEv)}</td>
+        <td>${yen(h.totalPr)}</td>
+        <td class="${cc(pf)}">${pf >= 0 ? '+' : ''}${yen(pf)}</td>
+        <td class="${cc(rt)}">${pct(rt)}</td>
+        <td>${yen(h.nisaEv || 0)}</td>
+        <td>${yen(h.spotEv || 0)}</td>
+        <td>${yen(h.stockEv || 0)}</td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="deleteHistItem('${h.date}')">削除</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function deleteHistItem(date) {
+  if (!confirm(`${date} の記録を削除しますか？`)) return;
+  A.history = A.history.filter(h => h.date !== date);
+  saveStorage();
+  renderHistory();
+  showToast('記録を削除しました');
+}
+
+/* ══════════════════════════════════════════════════
+   11. DATA MANAGEMENT
+══════════════════════════════════════════════════ */
+function doExport() {
+  const payload = {
+    version:    2,
+    exportedAt: new Date().toISOString(),
+    funds:      A.funds,
+    history:    A.history
+  };
+  const blob = new Blob(
+    [JSON.stringify(payload, null, 2)],
+    { type: 'application/json' }
+  );
+  const a = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = `portfolio-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('エクスポートしました ✓');
+}
+
+function doImport(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (!Array.isArray(d.funds)) {
+        showToast('無効なファイル形式です', true); return;
+      }
+      if (!confirm('現在のデータを上書きしてインポートしますか？')) return;
+      A.funds   = d.funds;
+      A.history = d.history || [];
+      saveStorage();
+      renderPage();
+      showToast('インポートしました ✓');
+    } catch {
+      showToast('ファイルの読み込みに失敗しました', true);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+function doClearAll() {
+  if (!confirm('すべてのデータを削除しますか？\nこの操作は元に戻せません。')) return;
+  A.funds = []; A.history = [];
+  saveStorage();
+  renderPage();
+  showToast('すべてのデータを削除しました');
+}
+
+/* ══════════════════════════════════════════════════
+   12. TOAST
+══════════════════════════════════════════════════ */
+let _toastTimer = null;
+function showToast(msg, isErr = false) {
+  const el = document.getElementById('toast-el');
+  el.textContent = msg;
+  el.className   = 'toast' + (isErr ? ' err' : '');
+  el.classList.add('show');
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+/* ══════════════════════════════════════════════════
+   13. INIT
+══════════════════════════════════════════════════ */
+// Close modal on backdrop click
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeFundModal();
+});
+
+// Init
+loadStorage();
+renderDashboard();
+</script>
+</body>
+</html>
